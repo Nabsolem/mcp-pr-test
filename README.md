@@ -1,174 +1,244 @@
-# GitHub & Microsoft Teams MCP Integration
+# GitHub & Teams MCP
 
-Integración de dos servidores **Model Context Protocol (MCP)** desarrollados en Python para automatizar la gestión de Pull Requests en GitHub y preparar notificaciones para Microsoft Teams.
+**Integración de GitHub y Microsoft Teams mediante Model Context Protocol (MCP), Python y FastMCP.**
 
-## 1. Objetivo
+## 1. Descripción
 
-Desarrollar un prototipo que demuestre cómo dos servidores MCP independientes pueden colaborar mediante un cliente común.
+Este proyecto surge de una necesidad habitual en los equipos de desarrollo: cuando se crea una Pull Request en GitHub, es necesario comunicarlo al equipo para que pueda revisarla.
 
-El sistema permite:
+Normalmente, esto implica realizar dos acciones independientes: crear la PR en GitHub y compartir posteriormente su información en Microsoft Teams.
 
-- Consultar Pull Requests abiertas en GitHub.
-- Crear nuevas Pull Requests entre ramas.
-- Preparar notificaciones con la información de las PR.
-- Coordinar ambos servidores mediante un cliente MCP desarrollado en Python.
+El objetivo es conectar ambas operaciones mediante MCP, evitando tener que trasladar manualmente los datos entre herramientas.
 
-## 2. Tecnologías utilizadas
+## 2. ¿Por qué MCP?
 
-| Tecnología | Uso |
-|---|---|
-| Python 3.13 | Lenguaje principal |
-| FastMCP | Desarrollo de servidores y cliente MCP |
-| HTTPX | Comunicación con la API REST de GitHub |
-| python-dotenv | Gestión de variables de entorno |
-| Git | Control de versiones |
-| Visual Studio Code | Entorno de desarrollo |
-| Microsoft Teams Workflows | Integración de notificaciones, pendiente de autenticación |
+MCP (Model Context Protocol) permite exponer funcionalidades de distintas aplicaciones como herramientas que pueden ser utilizadas por un cliente compatible.
 
-## 3. Arquitectura
+En este proyecto se ha optado por desarrollar dos servidores MCP independientes:
 
-El proyecto está compuesto por tres componentes:
+- **GitHub MCP:** gestiona las operaciones relacionadas con las Pull Requests.
+- **Teams MCP:** procesa la información necesaria para comunicar las PR al equipo.
 
-**GitHub MCP**
+Esta separación permite que cada servidor tenga una responsabilidad concreta y que ambas herramientas puedan utilizarse conjuntamente.
 
-Servidor encargado de comunicarse con la API REST de GitHub.
+Además, facilita su integración con asistentes de inteligencia artificial capaces de utilizar herramientas MCP.
+
+## 3. Funcionamiento
+
+El proceso sigue esta secuencia:
+
+1. Se solicita la creación de una Pull Request.
+2. El MCP de GitHub realiza la operación mediante la API de GitHub.
+3. GitHub devuelve la información de la PR creada.
+4. El cliente MCP recoge esos datos y los transmite al MCP de Teams.
+5. El MCP de Teams prepara la notificación con el título, autor, repositorio y enlace de la PR.
+
+### Arquitectura
+
+```text
+              Cliente MCP
+                   |
+                   v
+              MCP GitHub
+                   |
+                   v
+              API GitHub
+                   |
+                   v
+            Pull Request
+                   |
+                   v
+              Cliente MCP
+                   |
+                   v
+               MCP Teams
+                   |
+                   v
+          Notificación de PR
+```
+
+El cliente es el encargado de coordinar las operaciones entre ambos servidores.
+
+## 4. Funcionalidades
+
+### GitHub MCP
 
 Herramientas disponibles:
 
-- `listar_pull_requests()`: obtiene las Pull Requests abiertas.
-- `crear_pull_request()`: crea una nueva Pull Request entre dos ramas.
+**`listar_pull_requests()`**
 
-**Teams MCP**
+Consulta las Pull Requests abiertas del repositorio configurado.
 
-Servidor encargado de preparar las notificaciones destinadas a Microsoft Teams.
+**`crear_pull_request()`**
+
+Crea una Pull Request indicando el título, descripción, rama de origen y rama de destino.
+
+La herramienta devuelve los datos de la PR creada, incluyendo su identificador y enlace.
+
+### Teams MCP
 
 Herramienta disponible:
 
-- `notificar_pull_request()`: recibe el título, URL, autor y repositorio de una PR y genera el mensaje correspondiente.
+**`notificar_pull_request()`**
 
-Actualmente funciona en modo simulación.
+Recibe la información de una Pull Request y prepara un mensaje con los datos necesarios para comunicarla al equipo.
 
-**Cliente MCP**
+Incluye un modo de pruebas que permite validar las notificaciones localmente. La publicación real requiere configurar la autenticación correspondiente de Microsoft Teams.
 
-Aplicación Python que se conecta a ambos servidores mediante el protocolo MCP y coordina sus operaciones.
+### Cliente MCP
 
-Flujo de ejecución:
+El cliente Python conecta ambos servidores y coordina sus herramientas mediante el protocolo MCP.
 
-1. El cliente inicia la conexión con GitHub MCP.
-2. Solicita la creación de una Pull Request.
-3. Recibe los datos de la PR creada.
-4. Invoca la herramienta de Teams MCP.
-5. Obtiene el resultado de la notificación simulada.
+## 5. Tecnologías utilizadas
 
-## 4. Estructura del proyecto
+| Tecnología | Función |
+|---|---|
+| Python 3.13 | Desarrollo |
+| FastMCP | Servidores y cliente MCP |
+| HTTPX | Comunicación con APIs |
+| GitHub REST API | Gestión de Pull Requests |
+| Microsoft Teams Workflows | Integración de notificaciones |
+| python-dotenv | Configuración por entorno |
+| Git | Control de versiones |
+| Visual Studio Code | Entorno de desarrollo |
+
+## 6. Estructura del proyecto
 
 ```text
-github-teams-mcp/
+mcp-pr-test/
 ├── github_mcp/
 │   └── server.py
 ├── teams_mcp/
 │   └── server.py
 ├── client.py
-├── .env
 ├── .gitignore
-└── requirements.txt
+└── README.md
 ```
 
-El archivo `.env` y el entorno virtual no deben incluirse en el repositorio.
+## 7. Instalación
 
-## 5. Instalación
-
-**Requisitos:** Python 3.13 y Git.
-
-Crear el entorno virtual:
+### Clonar el repositorio
 
 ```powershell
-python -m venv .venv
+git clone https://github.com/Nabsolem/mcp-pr-test.git
+cd mcp-pr-test
+```
+
+### Crear el entorno virtual
+
+```powershell
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Instalar las dependencias:
+### Instalar dependencias
 
 ```powershell
-pip install fastmcp httpx python-dotenv
+python -m pip install fastmcp httpx python-dotenv
 ```
 
-## 6. Configuración
+## 8. Configuración por usuario
+
+Cada usuario debe configurar sus propias credenciales y el repositorio con el que desea trabajar.
 
 Crear un archivo `.env` en la raíz del proyecto:
 
 ```dotenv
-GITHUB_TOKEN=your_github_token
-GITHUB_OWNER=your_github_username
-GITHUB_REPO=your_repository
+# GitHub
+GITHUB_TOKEN=tu_token_github
+GITHUB_OWNER=tu_usuario
+GITHUB_REPO=tu_repositorio
 
+# Teams
+TEAMS_WEBHOOK_URL=tu_webhook
 TEAMS_MOCK=true
 ```
 
-El token de GitHub debe disponer de permisos limitados al repositorio de pruebas, incluyendo lectura y escritura de Pull Requests.
+### GitHub
 
-No incluir credenciales reales en el código fuente ni en Git.
+Es necesario generar un token personal de GitHub con acceso al repositorio seleccionado.
 
-## 7. Ejecución
+Permisos recomendados:
 
-Para ejecutar la integración:
+- Contents: lectura.
+- Pull requests: lectura y escritura.
+- Metadata: lectura.
+
+### Microsoft Teams
+
+La configuración de Teams depende de los permisos y políticas de Microsoft 365 de cada usuario.
+
+Para validar las notificaciones localmente, se utiliza:
+
+```dotenv
+TEAMS_MOCK=true
+```
+
+El envío real a Teams requiere implementar la autenticación y el formato de mensaje admitidos por el Workflow configurado.
+
+**Seguridad:** las credenciales se almacenan en `.env`, que debe permanecer excluido del repositorio mediante `.gitignore`.
+
+## 9. Ejecución
+
+Desde la raíz del proyecto:
 
 ```powershell
 python client.py
 ```
 
-El cliente inicia automáticamente ambos servidores MCP.
+El cliente inicia los dos servidores MCP y ejecuta la integración.
 
-**Importante:** la versión actual del cliente crea una PR utilizando ramas previamente configuradas. Estas deben existir en GitHub y contener cambios pendientes. Ejecutar varias veces la misma operación puede provocar un error por duplicidad.
+Antes de realizar la prueba, es necesario adaptar en `client.py` las ramas de origen y destino al repositorio utilizado. Ambas deben existir y contener diferencias para crear una nueva PR.
 
-Para probar individualmente cada servidor:
+### Probar los servidores individualmente
+
+**GitHub MCP**
 
 ```powershell
 fastmcp dev inspector github_mcp/server.py
 ```
 
+**Teams MCP**
+
 ```powershell
 fastmcp dev inspector teams_mcp/server.py
 ```
 
-## 8. Pruebas realizadas
+MCP Inspector permite consultar y ejecutar las herramientas disponibles en cada servidor.
 
-Se han completado satisfactoriamente las siguientes pruebas:
+## 10. Prueba de integración
 
-- Conexión de ambos servidores mediante MCP Inspector.
-- Consulta de Pull Requests mediante la API de GitHub.
-- Creación de Pull Requests reales.
-- Ejecución de la herramienta de notificación en modo simulación.
-- Comunicación entre los dos servidores a través del cliente Python.
+Se ha comprobado el funcionamiento conjunto de ambos servidores mediante una ejecución desde el cliente Python.
 
-**Resultado de integración:**
+Durante la prueba:
 
-Se creó correctamente la Pull Request #2 en el repositorio de pruebas.
+- Se estableció conexión con ambos servidores MCP.
+- Se creó una Pull Request real en GitHub.
+- Se recuperaron los datos de la PR creada.
+- Se transmitió la información al MCP de Teams.
+- Se generó correctamente la notificación en el entorno de pruebas.
 
-[Ver Pull Request #2](https://github.com/Nabsolem/mcp-pr-test/pull/2)
+**Pull Request utilizada para validar la integración:**
 
-El cliente recibió los datos de GitHub y los transmitió al MCP de Teams, que generó correctamente el mensaje de notificación simulada.
+[PR #2 — Integración GitHub MCP + Teams MCP](https://github.com/Nabsolem/mcp-pr-test/pull/2)
 
-## 9. Limitaciones actuales
+## 11. Evolución
 
-El proyecto es un prototipo funcional, no una integración preparada para producción.
+La arquitectura permite incorporar nuevas funcionalidades manteniendo la separación entre ambos servidores.
 
-- El envío real a Microsoft Teams está pendiente de implementar la autenticación corporativa.
-- La integración con ChatGPT todavía no está configurada.
-- La coordinación de herramientas se realiza mediante un cliente Python con ejecución secuencial, sin intervención de un agente de IA.
-- No se ha implementado persistencia de ejecuciones ni control automático de PR duplicadas.
+Entre las posibles ampliaciones se encuentran:
 
-## 10. Posibles mejoras
-
-- Integración real con Microsoft Teams mediante autenticación OAuth.
-- Conexión de ambos servidores a ChatGPT u otro cliente MCP compatible.
+- Publicación autenticada de notificaciones en Microsoft Teams.
+- Integración con ChatGPT u otros clientes MCP compatibles.
+- Gestión de Merge Requests de GitLab.
+- Notificaciones cuando se solicita una revisión.
 - Selección dinámica de repositorios y ramas.
-- Control de duplicados y reintentos.
-- Pruebas automatizadas.
-- Ampliación de herramientas para consultar estados y revisiones de PR.
+- Control de Pull Requests duplicadas.
 
-## 11. Conclusión
+## 12. Conclusión
 
-El proyecto demuestra la viabilidad de integrar dos servicios externos mediante servidores MCP independientes desarrollados en Python.
+El proyecto parte de una necesidad concreta: **facilitar la comunicación entre el desarrollo de código y el equipo encargado de revisar los cambios**.
 
-Se ha validado la creación de Pull Requests reales y la comunicación entre ambos servidores, dejando preparada la estructura para futuras integraciones con agentes de IA y Microsoft Teams.
+Mediante dos servidores MCP independientes se han conectado las operaciones de GitHub con el procesamiento de notificaciones para Teams.
+
+La prueba realizada demuestra que ambas herramientas pueden coordinarse mediante un cliente común, proporcionando una base para futuras automatizaciones e integraciones con inteligencia artificial.
